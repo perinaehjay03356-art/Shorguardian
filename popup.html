@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shorts Guardian</title>
+<style>
+  :root {
+    --teal:       #2f6f62;
+    --teal-dark:  #1e4a40;
+    --teal-light: #e8f2f0;
+    --amber:      #c8643c;
+    --amber-bg:   #fdf0eb;
+    --green:      #2e7d52;
+    --ink:        #1b2b24;
+    --muted:      #637870;
+    --border:     #d4e0dc;
+    --surface:    #f4f7f4;
+    --card:       #ffffff;
+    --radius:     10px;
+    --font:       'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 288px;
+    font-family: var(--font);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 16px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .header img {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    flex-shrink: 0;
+  }
+  .header-text h1 {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    letter-spacing: -.01em;
+  }
+  .header-text span {
+    font-size: 11px;
+    color: var(--muted);
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* ── Monitoring toggle ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #52c07a;
+    flex-shrink: 0;
+  }
+  .status-dot.off { background: #b8c4c1; }
+
+  /* Toggle switch */
+  .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #c4d0cd;
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background .18s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+    transition: transform .18s;
+  }
+  input:checked + .slider { background: var(--teal); }
+  input:checked + .slider::before { transform: translateX(18px); }
+
+  /* ── Stats grid ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--teal);
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .stat-num.alert { color: var(--amber); }
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    font-weight: 600;
+  }
+
+  /* ── Flag rate bar ── */
+  .flag-rate-row {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--amber-bg);
+    border: 1px solid #f0c9b5;
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .flag-rate-row.visible { display: flex; }
+  .flag-icon { font-size: 14px; }
+
+  /* ── Dashboard button ── */
+  .btn-dashboard {
+    display: block;
+    width: 100%;
+    padding: 11px;
+    background: var(--teal);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    letter-spacing: .01em;
+    transition: background .15s, transform .08s;
+  }
+  .btn-dashboard:hover { background: var(--teal-dark); }
+  .btn-dashboard:active { transform: scale(.98); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <img src="icons/icon48.png" alt="Shorts Guardian icon" />
+  <div class="header-text">
+    <h1>Shorts Guardian</h1>
+    <span>On-device content monitor</span>
+  </div>
+</div>
+
+<div class="toggle-row">
+  <span class="toggle-label">
+    <span class="status-dot" id="dot"></span>
+    <span id="monitorText">Monitoring</span>
+  </span>
+  <label class="toggle" aria-label="Toggle monitoring">
+    <input type="checkbox" id="enabledToggle" />
+    <span class="slider"></span>
+  </label>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-num" id="statTotal">—</div>
+    <div class="stat-label">Shorts today</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num alert" id="statFlagged">—</div>
+    <div class="stat-label">Flagged today</div>
+  </div>
+</div>
+
+<div class="flag-rate-row" id="flagAlert">
+  <span class="flag-icon">⚑</span>
+  <span id="flagAlertText"></span>
+</div>
+
+<button class="btn-dashboard" id="openDash">Open Parent Dashboard →</button>
+
+<script src="dist/popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shorts Guardian — Parent Dashboard</title>
+<style>
+/* ── Design tokens ────────────────────────────────────────────────────────── */
+:root {
+  --teal:        #2f6f62;
+  --teal-dark:   #1e4a40;
+  --teal-mid:    #275f53;
+  --teal-light:  #e4f0ed;
+  --amber:       #c8643c;
+  --amber-bg:    #fdf0eb;
+  --green:       #2e7d52;
+  --green-bg:    #e8f5ee;
+  --ink:         #1b2b24;
+  --muted:       #5a7068;
+  --border:      #d0dbd7;
+  --surface:     #f0f4f1;
+  --card:        #ffffff;
+  --radius-sm:   7px;
+  --radius:      12px;
+  --radius-lg:   18px;
+  --shadow:      0 1px 4px rgba(27,43,36,.06), 0 4px 16px rgba(27,43,36,.06);
+  --shadow-top:  0 2px 12px rgba(0,0,0,.18);
+  --font:        'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono:        'Cascadia Code', 'Fira Mono', 'Courier New', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── PIN gate ─────────────────────────────────────────────────────────────── */
+#pinGate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: linear-gradient(150deg, var(--teal-dark) 0%, var(--teal-mid) 60%, #3a8070 100%);
+}
+.pin-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 38px 32px 32px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.28);
+  text-align: center;
+}
+.pin-logo {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  margin-bottom: 18px;
+}
+.pin-card h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--teal-dark);
+  margin-bottom: 4px;
+  letter-spacing: -.01em;
+}
+.pin-card p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 26px;
+}
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: white;
+  transition: background .12s, border-color .12s, transform .12s;
+}
+.pin-dot.filled {
+  background: var(--teal);
+  border-color: var(--teal);
+  transform: scale(1.1);
+}
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.numpad button {
+  padding: 15px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .1s, border-color .1s, transform .08s;
+  color: var(--ink);
+  font-family: var(--font);
+}
+.numpad button:hover  { background: var(--teal-light); border-color: var(--teal); }
+.numpad button:active { transform: scale(.93); }
+.numpad button.backspace { font-size: 15px; color: var(--muted); }
+.pin-error {
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 18px;
+  margin-top: 2px;
+}
+.create-pin-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.pin-clear-btn {
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pin-clear-btn:hover { color: var(--amber); }
+
+/* ── Topbar ───────────────────────────────────────────────────────────────── */
+#app { display: none; min-height: 100vh; }
+.topbar {
+  background: var(--teal-dark);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-top);
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.topbar-brand img { width: 28px; height: 28px; border-radius: 7px; }
+.topbar-brand h1 {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+.topbar-brand span {
+  font-size: 10px;
+  opacity: .6;
+  display: block;
+  margin-top: 1px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Buttons */
+.btn {
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background .13s, transform .08s;
+  font-family: var(--font);
+}
+.btn:active { transform: scale(.97); }
+.btn-ghost  { background: rgba(255,255,255,.12); color: white; }
+.btn-ghost:hover  { background: rgba(255,255,255,.22); }
+.btn-primary { background: white; color: var(--teal-dark); }
+.btn-primary:hover { background: var(--teal-light); }
+.btn-danger  { background: var(--amber); color: white; }
+.btn-danger:hover  { background: #a84e2a; }
+
+/* Toggle in topbar */
+.monitor-toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,.1);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  cursor: pointer;
+  border: 1.5px solid rgba(255,255,255,.18);
+  transition: background .13s;
+}
+.monitor-toggle-wrap:hover { background: rgba(255,255,255,.18); }
+.monitor-toggle-wrap .label {
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+.monitor-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #52c07a;
+  flex-shrink: 0;
+}
+.monitor-dot.off { background: #96a8a4; }
+
+/* ── Main layout ──────────────────────────────────────────────────────────── */
+.main { padding: 28px; max-width: 1120px; margin: 0 auto; }
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+/* ── KPI cards ────────────────────────────────────────────────────────────── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px 18px 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--teal);
+  border-radius: 3px 3px 0 0;
+}
+.stat-card.danger::after { background: var(--amber); }
+.stat-num {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--teal);
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+.stat-num.danger { color: var(--amber); }
+.stat-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.stat-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ── Charts row ───────────────────────────────────────────────────────────── */
+.charts-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.chart-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.chart-card h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--ink);
+}
+
+/* Bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 8px; }
+.bar-row   { display: flex; align-items: center; gap: 8px; }
+.bar-label {
+  font-size: 11px;
+  color: var(--muted);
+  width: 130px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-track {
+  flex: 1;
+  background: var(--surface);
+  border-radius: 4px;
+  height: 12px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--teal);
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+}
+.bar-fill.concern { background: var(--amber); }
+.bar-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  width: 24px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Donut */
+.donut-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 14px;
+}
+canvas#donut { max-width: 156px; }
+.donut-legend { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.legend-row   { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); }
+.legend-dot   { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Activity timeline ────────────────────────────────────────────────────── */
+.timeline-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.timeline-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 16px; }
+.day-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 72px;
+}
+.day-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.day-bar-seg {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  min-height: 2px;
+}
+.day-bar-date { font-size: 9px; color: var(--muted); }
+
+/* ── Activity log table ───────────────────────────────────────────────────── */
+.log-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.log-toolbar h3 { font-size: 13px; font-weight: 700; flex: 1; }
+
+.search-input,
+.filter-sel {
+  padding: 6px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  font-family: var(--font);
+  transition: border-color .13s;
+}
+.search-input { width: 190px; }
+.search-input:focus,
+.filter-sel:focus { border-color: var(--teal); }
+.filter-sel { cursor: pointer; }
+
+.log-table { width: 100%; border-collapse: collapse; }
+.log-table th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 9px 14px;
+  text-align: left;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.log-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  font-size: 12px;
+}
+.log-table tr:last-child td { border-bottom: none; }
+.log-table tr.flagged-row td { background: var(--amber-bg); }
+.log-table tbody tr:hover td { background: var(--teal-light); }
+.log-table tr.flagged-row:hover td { background: #fae4d6; }
+
+/* Badges */
+.flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.flag-badge.flag { background: var(--amber-bg); color: var(--amber); }
+.flag-badge.ok   { background: var(--green-bg);  color: var(--green); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  margin: 1px 1px 0 0;
+}
+.pill.concern { background: var(--amber-bg); color: var(--amber); }
+
+.log-link { color: var(--teal); text-decoration: none; font-weight: 500; }
+.log-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.title-cell { max-width: 220px; word-break: break-word; }
+.channel-text { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+/* ── Snapshot thumbnail ── */
+.snap-cell { width: 56px; }
+.snap-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  display: block;
+  transition: transform .12s;
+}
+.snap-thumb:hover { transform: scale(1.05); }
+.snap-placeholder {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+/* ── "Which checks ran" badges ── */
+.checks-cell { white-space: nowrap; }
+.scan-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-right: 3px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  cursor: default;
+}
+.scan-badge.ran {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+
+/* ── Snapshot lightbox ── */
+#snapLightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 26, 21, .82);
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+#snapLightbox.open { display: flex; }
+#snapLightbox img {
+  max-width: min(640px, 92vw);
+  max-height: 86vh;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-top);
+}
+
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.empty-state strong { display: block; font-size: 15px; margin-bottom: 4px; color: var(--ink); }
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.pg-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: background .1s, border-color .1s;
+}
+.pg-btn:disabled { opacity: .35; cursor: default; }
+.pg-btn.active   { background: var(--teal); color: white; border-color: var(--teal); }
+.pg-btn:not(:disabled):not(.active):hover { background: var(--teal-light); border-color: var(--teal); }
+
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.settings-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.settings-card h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--ink);
+}
+.settings-card p.hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.field input[type=number],
+.field input[type=password],
+.field input[type=text] {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  font-family: var(--font);
+  transition: border-color .13s;
+}
+.field input:focus { border-color: var(--teal); }
+.field input[type=range] {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: var(--teal);
+}
+.range-val { font-size: 12px; color: var(--muted); font-weight: 600; }
+.sens-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.55;
+  min-height: 32px;
+}
+
+.check-list { display: flex; flex-direction: column; gap: 9px; }
+.check-item { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.check-item input[type=checkbox] { accent-color: var(--teal); width: 14px; height: 14px; flex-shrink: 0; }
+
+.save-btn {
+  background: var(--teal);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  font-family: var(--font);
+  letter-spacing: .02em;
+  transition: background .13s, transform .08s;
+}
+.save-btn:hover  { background: var(--teal-dark); }
+.save-btn:active { transform: scale(.97); }
+
+.pin-form { display: flex; flex-direction: column; gap: 8px; }
+.pin-input {
+  padding: 9px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  letter-spacing: 7px;
+  text-align: center;
+  font-family: var(--mono);
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color .13s;
+}
+.pin-input:focus { border-color: var(--teal); }
+
+.api-key-input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  font-family: var(--mono);
+  transition: border-color .13s;
+}
+.api-key-input:focus { border-color: var(--teal); }
+
+.status-line {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+.status-line.ok { color: var(--green); }
+
+.feedback {
+  font-size: 12px;
+  color: var(--green);
+  min-height: 16px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.feedback.err { color: var(--amber); }
+
+/* About card */
+.about-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.about-body strong { color: var(--ink); }
+.about-body a { color: var(--teal); text-decoration: none; }
+.about-body a:hover { text-decoration: underline; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .stat-row     { grid-template-columns: repeat(2, 1fr); }
+  .charts-row   { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .main   { padding: 14px; }
+  .topbar { padding: 11px 14px; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
+  .log-toolbar { gap: 8px; }
+  .search-input { width: 140px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── PIN GATE ─────────────────────────────────────────────────────────── -->
+<div id="pinGate">
+  <div class="pin-card">
+    <img class="pin-logo" src="icons/icon128.png" alt="Shorts Guardian" />
+    <h2>Parent Dashboard</h2>
+    <p id="pinPrompt">Enter your PIN to continue</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="numpad" id="numpad"></div>
+    <div class="pin-error" id="pinError"></div>
+    <div class="create-pin-note" id="createNote" style="display:none">
+      No PIN set yet — enter any 4-digit PIN to create one.
+    </div>
+    <button class="pin-clear-btn" id="pinForgotBtn" style="display:none">
+      Forgot PIN? Reset (clears all logs)
+    </button>
+  </div>
+</div>
+
+<!-- ── MAIN APP ──────────────────────────────────────────────────────────── -->
+<div id="app">
+
+  <div class="topbar">
+    <div class="topbar-brand">
+      <img src="icons/icon128.png" alt="" />
+      <div>
+        <h1>Shorts Guardian</h1>
+        <span>Parent Dashboard</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="monitor-toggle-wrap" title="Toggle monitoring on/off">
+        <span class="monitor-dot" id="monitorDot"></span>
+        <span class="label" id="monitorLabel">Monitoring on</span>
+        <input type="checkbox" id="masterToggle" style="display:none" />
+      </label>
+      <button class="btn btn-primary" id="btnExport">Export CSV</button>
+      <button class="btn btn-danger"  id="btnClear">Clear logs</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- KPI cards -->
+    <div class="section-label" style="margin-bottom:10px">Today's activity</div>
+    <div class="stat-row" id="statRow">
+      <div class="stat-card">
+        <div class="stat-num" id="kpiToday">0</div>
+        <div class="stat-lbl">Shorts watched</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-num danger" id="kpiFlagged">0</div>
+        <div class="stat-lbl">Flagged for review</div>
+        <div class="stat-sub" id="kpiFlagRate"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="kpiTotal">0</div>
+        <div class="stat-lbl">All-time logged</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="kpiDays">0</div>
+        <div class="stat-lbl">Days monitored</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Top content categories (all time)</h3>
+        <div class="bar-chart" id="categoryBars"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Flagged vs. safe</h3>
+        <div class="donut-wrap">
+          <canvas id="donut" width="156" height="156"></canvas>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 30-day timeline -->
+    <div class="timeline-card">
+      <h3>Activity — last 30 days</h3>
+      <div class="day-bars" id="dayBars"></div>
+    </div>
+
+    <!-- Activity log -->
+    <div class="log-card">
+      <div class="log-toolbar">
+        <h3>Activity log</h3>
+        <input class="search-input" type="text" id="logSearch" placeholder="Search title or channel…" autocomplete="off" />
+        <select class="filter-sel" id="logFilter" aria-label="Status filter">
+          <option value="all">All videos</option>
+          <option value="flagged">Flagged only</option>
+          <option value="safe">Safe only</option>
+        </select>
+        <select class="filter-sel" id="dateFilter" aria-label="Date range">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="0">All time</option>
+        </select>
+      </div>
+      <div class="sens-hint" style="margin-bottom:8px;">
+        <strong>Checks</strong> column: <span class="scan-badge ran" style="margin:0 4px 0 4px;">T</span>Title/channel keywords
+        <span class="scan-badge ran" style="margin:0 4px 0 8px;">I</span>Image (Claude Vision or on-device)
+        <span class="scan-badge ran" style="margin:0 4px 0 8px;">A</span>Audio transcript (on-device) — grey = that check didn't run for this entry. Hover a badge for details.
+      </div>
+      <table class="log-table" role="table">
+        <thead>
+          <tr>
+            <th>Snapshot</th>
+            <th>Time</th>
+            <th>Title / Channel</th>
+            <th>Category</th>
+            <th>Flags</th>
+            <th>Checks</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <strong>No entries found</strong>
+        Try adjusting the filters above.
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Settings -->
+    <div class="section-label">Settings</div>
+    <div class="settings-grid">
+
+      <div class="settings-card">
+        <h3>Monitoring preferences</h3>
+        <div class="field">
+          <label>Log retention (days)</label>
+          <input type="number" id="retentionDays" min="1" max="365" value="30" />
+        </div>
+        <div class="field">
+          <label>Capture interval (seconds)</label>
+          <input type="number" id="captureInterval" min="5" max="120" value="12" />
+        </div>
+        <div class="field">
+          <label>Flagging sensitivity — <span class="range-val" id="sensVal">Medium</span></label>
+          <input type="range" id="sensitivity" min="0" max="1" step="0.1" value="0.5" />
+          <div class="sens-hint" id="sensHint"></div>
+        </div>
+        <div class="field">
+          <label class="check-item">
+            <input type="checkbox" id="saveSnapshots" checked />
+            Save a snapshot thumbnail with each log entry
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="saveSnapshotsAllShorts" />
+            Save snapshots for every Short, not just flagged ones
+          </label>
+          <div class="sens-hint">Thumbnails are stored locally on this device only, never uploaded (separate from the optional Claude Vision screenshot, which is sent only for classification and not stored remotely).</div>
+        </div>
+        <div class="field">
+          <label class="check-item">
+            <input type="checkbox" id="audioScanEnabled" checked />
+            Transcribe and scan the audio of each Short
+          </label>
+          <label>Audio clip length (seconds)</label>
+          <input type="number" id="audioClipSeconds" min="3" max="15" value="6" />
+          <div class="sens-hint">Runs fully on-device (Whisper-tiny) — Claude's API can't analyze audio, so this check has no cloud option. First use downloads a ~40MB model.</div>
+        </div>
+        <button class="save-btn" id="btnSavePrefs">Save preferences</button>
+        <div class="feedback" id="settingsMsg"></div>
+      </div>
+
+      <div class="settings-card">
+        <h3>Flagged categories</h3>
+        <p class="hint">Videos matching these categories will be highlighted for your review.</p>
+        <div class="check-list" id="categoryChecks"></div>
+        <br />
+        <button class="save-btn" id="btnSaveCats">Save categories</button>
+      </div>
+
+      <div class="settings-card">
+        <h3>Change PIN</h3>
+        <div class="pin-form">
+          <input class="pin-input" type="password" inputmode="numeric" maxlength="4" id="oldPin" placeholder="Current PIN" />
+          <input class="pin-input" type="password" inputmode="numeric" maxlength="4" id="newPin" placeholder="New PIN" />
+          <input class="pin-input" type="password" inputmode="numeric" maxlength="4" id="confirmPin" placeholder="Confirm new PIN" />
+          <button class="save-btn" id="btnChangePin">Update PIN</button>
+          <div class="feedback" id="pinChangeMsg"></div>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h3>Vision AI <span style="font-size:10px;color:var(--muted);font-weight:400">(optional)</span></h3>
+        <p class="hint">
+          Add an Anthropic API key to enable screenshot analysis of each Short.
+          Without it, only keyword matching runs — which still catches most harmful text.
+          Your key is stored locally and only used to call Claude Haiku.
+        </p>
+        <div class="field">
+          <label>Anthropic API Key</label>
+          <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-api03-…" autocomplete="off" />
+        </div>
+        <div class="status-line" id="visionStatus">No key set — keyword-only mode</div>
+        <button class="save-btn" id="btnSaveApiKey">Save API key</button>
+        <div class="feedback" id="apiKeyMsg"></div>
+        <p style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.6">
+          Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.
+          Haiku is the cheapest model — typically under $0.01 per 100 Shorts.
+        </p>
+      </div>
+
+      <div class="settings-card">
+        <h3>About</h3>
+        <div class="about-body">
+          <strong>Shorts Guardian</strong> v1.3<br />
+          Text classification uses keyword matching — fast, private, no API needed.<br />
+          Image classification uses <strong>Claude Haiku</strong> via the Anthropic API (optional).
+          Screenshots are sent only when you add an API key and only for the duration of the API call.<br /><br />
+          Flags are suggestions for your review, not automatic verdicts.
+          All data stays in your browser.
+        </div>
+      </div>
+
+    </div><!-- /settings-grid -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="snapLightbox"><img id="snapLightboxImg" src="" alt="Short snapshot" /></div>
+<script src="dist/dashboard.js"></script>
+</body>
+</html>
